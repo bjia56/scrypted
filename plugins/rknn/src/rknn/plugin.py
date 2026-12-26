@@ -154,7 +154,6 @@ class RKNNPlugin(PredictPlugin, DeviceProvider):
             fut = asyncio.wrap_future(self.executor.submit(inference, input_tensor))
             outputs = np.array(await fut)
             outputs = outputs.squeeze()
-            print(f"outputs shape: {outputs.shape}")
             predictions = parse_yolov9(outputs)
             """
             boxes, classes, scores = post_process(outputs)
@@ -169,10 +168,8 @@ class RKNNPlugin(PredictPlugin, DeviceProvider):
                     Rectangle(float(boxes[i][0]), float(boxes[i][1]), float(boxes[i][2]), float(boxes[i][3]))
                 ))
             """
-            print(predictions)
             return self.create_detection_result(predictions, src_size, cvss)
         input_tensor = np.expand_dims(np.asarray(input), axis=0)
-        input_tensor = input_tensor.transpose((0, 3, 1, 2))
+        # RKNNLite.inference expects NHWC by default, so do not transpose to NCHW
         input_tensor = input_tensor.astype(np.float32) / 255.0
-        input_tensor = np.ascontiguousarray(input_tensor)
         return await predict(input_tensor)
